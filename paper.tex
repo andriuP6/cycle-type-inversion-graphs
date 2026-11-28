@@ -1,0 +1,417 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array,booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black,
+  pdftitle={Cycle Type Is an Inversion-Graph Invariant for Av(3421, 4312)},
+  pdfauthor={Andres Aguilera},
+  pdfsubject={Combinatorics (math.CO)}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Av}{\mathrm{Av}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\rev}{\mathrm{rev}}
+\newcommand{\NW}{\mathrm{NW}}
+\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\SW}{\mathrm{SW}}
+\newcommand{\NE}{\mathrm{NE}}
+\newcommand{\compactlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+\title{Cycle Type Is an Inversion-Graph Invariant for $\Av(3421, 4312)$}
+\author{Andres Aguilera\\Independent Researcher\\\href{https://orcid.org/0009-0006-3160-0684}{ORCID 0009-0006-3160-0684}}
+\date{November 28, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We prove that if two permutations $\sigma, \tau \in \Av(3421, 4312)$ of length~$n$ have isomorphic inversion graphs $G_\sigma \cong G_\tau$, then $\sigma$ and $\tau$ are conjugate in the symmetric group~$S_n$, and in particular have the same cycle type, cycle count, and reflection length. This resolves Conjectures~8.3 and~8.5 of Mandrick, Tenner, and Vatter (\texttt{arXiv:2611.33575}), and shows that $\Av(3421, 4312)$ is a maximal permutation class on which reflection length and cycle type are inversion-graph invariants (contributing to their Questions~8.2 and~8.4).
+
+Our proof proceeds by strong induction on~$n$ via the modular decomposition of inversion graphs. When $G_\sigma$ is disconnected, direct-sum components glue directly. When $\overline{G_\sigma}$ is disconnected, avoiding $3421$ and $4312$ restricts the skew-sum decomposition to four explicit families. When both $G_\sigma$ and $\overline{G_\sigma}$ are connected, every maximal proper module forms a contiguous interval block, Gallai's theorem on unique transitive orientations of prime graphs aligns the quotient permutations up to inverse and reverse-complement, and a counting identity forces every non-monotone block to lie at diagonal shift $\delta \in \{0, +1, -1\}$, with shift~$+1$ (respectively, $-1$) blocks constrained to $\Av(231, 4312)$ (respectively, $\Av(312, 3421)$). On $\Av(231, 4312)$, an explicit decomposition into apices and layered interior cliques yields a shift-$+1$ intertwining bijection whenever two permutations have isomorphic inversion graphs. The entire proof---including Gallai's theorem via chains---has been formally verified from first principles in Lean~4 with zero external library dependencies and zero unproved axioms beyond standard foundations.
+\end{abstract}
+
+\section{Introduction}
+
+For a permutation $\pi = \pi(1)\pi(2)\cdots \pi(n)$ in the symmetric group~$S_n$, the \emph{inversion graph} $G_\pi$ has vertex set $[n] = \{1,\ldots,n\}$ with an edge between two vertices whenever they form an inversion of~$\pi$. Whether vertices are labeled by value (connecting $a$ and~$b$ when $\pi^{-1}(a) < \pi^{-1}(b)$ and $a > b$, as in~\cite{MTV26}) or by position (connecting $i$ and~$j$ when $i < j$ and $\pi(i) > \pi(j)$) yields isomorphic graphs via the map $i \mapsto \pi(i)$.
+
+The \emph{Coxeter length} $\ell(\pi)$ equals $|E(G_\pi)|$ and is therefore an invariant of the isomorphism type of~$G_\pi$. By contrast, the \emph{reflection length} $\ell'(\pi) = n - c(\pi)$, where $c(\pi)$ denotes the number of disjoint cycles of~$\pi$, is not determined by $G_\pi$ in general. Indeed, as highlighted by Mandrick, Tenner, and Vatter~\cite[Figure~1]{MTV26}, the three permutations $3421, 4231, 4312 \in S_4$ all realize the diamond graph $K_4 - e$, yet $c(4231) = 3$ (so $\ell'(4231) = 1$) whereas $c(3421) = c(4312) = 1$ (so $\ell'(3421) = \ell'(4312) = 3$).
+
+Following~\cite{TV26, MTV26}, one asks for which permutation classes $\mathcal{C}$ (downward-closed sets under pattern containment; see~\cite{Vatter15}) the reflection length, or more strongly the full \emph{cycle type} (the multiset of cycle lengths), is determined by the inversion graph (Questions~8.2 and~8.4 of~\cite{MTV26}). For instance, $\ell'(\pi) = |E(G_\pi)|$ holds on $\Av(321, 3412)$~\cite{PT15}, and cycle type is easily seen to be a graph invariant on the layered permutations $\Av(231, 312)$~\cite{MTV26}. By the diamond example above, any class with reflection-length graph invariance must avoid either~$4231$ or both~$3421$ and~$4312$. Mandrick, Tenner, and Vatter observed that $\Av(4231)$ fails already at $n = 6$ (via $\{465132, 465213, 546132, 546213\}$), verified computationally through $n \le 10$ that no failure occurs in $\Av(3421, 4312)$, and proposed the following two conjectures~\cite[Conjectures~8.3 and~8.5]{MTV26}:
+\begin{itemize}\compactlist
+  \item \textbf{Conjecture~8.3.} \emph{The number of permutation cycles is a graph invariant for $\Av(3421, 4312)$.}
+  \item \textbf{Conjecture~8.5.} \emph{Cycle type is a graph invariant for $\Av(3421, 4312)$.}
+\end{itemize}
+
+In this note we prove both conjectures for all $n \ge 0$. Since two permutations in~$S_n$ have the same cycle type if and only if they are conjugate in~$S_n$, we work directly with conjugacy.
+
+\begin{theorem}[Main Theorem]
+\label{thm:main}
+Let $n \ge 0$ and let $\sigma, \tau \in \Av(3421, 4312)$ be permutations of length~$n$. If $G_\sigma \cong G_\tau$, then $\sigma$ and $\tau$ are conjugate in~$S_n$.
+\end{theorem}
+
+\begin{corollary}[Resolution of Conjectures~8.3 and~8.5 of~\cite{MTV26}]
+\label{cor:conj}
+For all $\sigma, \tau \in \Av(3421, 4312)$ of length~$n$, if $G_\sigma \cong G_\tau$, then:
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\alph{enumi})}
+  \item $\sigma$ and $\tau$ have the same cycle type;
+  \item $c(\sigma) = c(\tau)$ and $\ell'(\sigma) = \ell'(\tau)$.
+\end{enumerate}
+\end{corollary}
+
+\begin{corollary}[Maximality for Questions~8.2 and~8.4 of~\cite{MTV26}]
+\label{cor:maximality}
+The class $\Av(3421, 4312)$ is inclusion-maximal among all permutation classes on which reflection length (or cycle type) is an inversion-graph invariant.
+\end{corollary}
+
+\begin{proof}
+Any permutation class strictly containing $\Av(3421, 4312)$ contains either $3421$ or $4312$, and also contains $4231 \in \Av(3421, 4312)$. All three share the inversion graph $K_4 - e$, while $c(4231) = 3 \ne 1 = c(3421) = c(4312)$.
+\end{proof}
+
+\section{Preliminaries and Block-Replacement Gluing}
+
+We use position-labeled inversion graphs: for $\sigma \in S_n$, vertices $i, j \in [n]$ are adjacent in~$G_\sigma$ if and only if $(i - j)(\sigma(i) - \sigma(j)) < 0$. This is isomorphic to the value-labeled graph of~\cite{MTV26} via $i \mapsto \sigma(i)$. We write $\sigma \sim \tau$ if $\sigma$ and $\tau$ are conjugate in~$S_n$, i.e., there exists $\gamma \in S_n$ such that $\tau(\gamma(x)) = \gamma(\sigma(x))$ for all $x \in [n]$.
+
+\paragraph{Symmetries.}
+Let $\rev_n \in S_n$ denote the reversal $\rev_n(i) = n + 1 - i$. For any $\sigma \in S_n$, both its inverse $\sigma^{-1}$ and its reverse-complement $\sigma^{rc} = \rev_n \circ \sigma \circ \rev_n$ satisfy:
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\roman{enumi})}
+  \item $G_{\sigma^{-1}} \cong G_\sigma$ (via $i \mapsto \sigma(i)$) and $G_{\sigma^{rc}} \cong G_\sigma$ (via $\rev_n$);
+  \item $\sigma^{-1} \sim \sigma$ (every permutation is conjugate to its inverse in~$S_n$) and $\sigma^{rc} \sim \sigma$ (via $\rev_n$);
+  \item $\sigma \in \Av(3421, 4312) \iff \sigma^{-1} \in \Av(3421, 4312) \iff \sigma^{rc} \in \Av(3421, 4312)$, because $(3421)^{-1} = (3421)^{rc} = 4312$.
+\end{enumerate}
+
+\paragraph{Interval blocks and replacement.}
+A triple $(p, v, m)$ with $1 \le p, v \le n - m + 1$ is an \emph{interval block} of $\sigma \in S_n$ if $\sigma$ maps the position interval $[p, p+m-1]$ bijectively onto the value interval $[v, v+m-1]$. The \emph{restriction} $A = \sigma|_{[p,v,m]} \in S_m$ is given by $A(i) = \sigma(p + i - 1) - v + 1$ for $i \in [m]$. Given $B \in S_m$, the \emph{block replacement} $\sigma[B / (p,v,m)] \in S_n$ agrees with~$\sigma$ outside $[p, p+m-1]$ and sets $\sigma[B/(p,v,m)](p + i - 1) = v + B(i) - 1$ for $i \in [m]$.
+
+When $v = p$ (shift~$0$), conjugating~$A$ to~$B$ inside the block clearly conjugates $\sigma$ to $\sigma[B/(p,p,m)]$. Crucially, the same local replacement preserves global conjugacy when $v = p \pm 1$, provided $A$ and~$B$ satisfy a shifted intertwining relation.
+
+\begin{definition}[Shift-$\pm 1$ equivalence]
+Let $A, B \in S_m$.
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\alph{enumi})}
+  \item We say $A$ and $B$ are \emph{shift-$+1$ equivalent} if there exists $\psi \in S_m$ such that:
+    \begin{itemize}\compactlist
+      \item $\psi(1) = 1$ (when $m \ge 1$);
+      \item for all $i \in [m]$, $A(i) = m \iff B(\psi(i)) = m$;
+      \item for all $i \in [m]$ with $A(i) < m$, $\psi(A(i) + 1) = B(\psi(i)) + 1$.
+    \end{itemize}
+  \item We say $A$ and $B$ are \emph{shift-$-1$ equivalent} if there exists $\psi \in S_m$ such that:
+    \begin{itemize}\compactlist
+      \item $\psi(m) = m$ (when $m \ge 1$);
+      \item for all $i \in [m]$, $A(i) = 1 \iff B(\psi(i)) = 1$;
+      \item for all $i \in [m]$ with $A(i) > 1$, $\psi(A(i) - 1) = B(\psi(i)) - 1$.
+    \end{itemize}
+\end{enumerate}
+\end{definition}
+
+Note immediately that $A$ and $B$ are shift-$-1$ equivalent via $\psi$ if and only if $A^{rc}$ and $B^{rc}$ are shift-$+1$ equivalent via $\psi^{rc}$.
+
+\begin{lemma}[Block-Replacement Gluing Lemmas]
+\label{lem:gluing}
+Let $(p, v, m)$ be an interval block of $\sigma \in S_n$ with restriction $A = \sigma|_{[p,v,m]} \in S_m$, let $B \in S_m$, and set $\sigma' = \sigma[B / (p,v,m)]$.
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\roman{enumi})}
+  \item \emph{(Shift~$0$)} If $v = p$ and $A \sim B$, then $\sigma \sim \sigma'$.
+  \item \emph{(Shift~$+1$)} If $v = p + 1$ and $A, B$ are shift-$+1$ equivalent, then $\sigma \sim \sigma'$.
+  \item \emph{(Shift~$-1$)} If $v = p - 1$ and $A, B$ are shift-$-1$ equivalent, then $\sigma \sim \sigma'$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In all three cases, let $\psi \in S_m$ be the witnessing bijection (conjugator in~(i), shift-$\pm 1$ intertwiner in~(ii)--(iii)), and extend $\psi$ to $\Gamma \in S_n$ by setting $\Gamma(p + i - 1) = p + \psi(i) - 1$ for $i \in [m]$ and $\Gamma(x) = x$ for $x \notin [p, p+m-1]$. We check $\sigma'(\Gamma(x)) = \Gamma(\sigma(x))$ for every $x \in [n]$.
+
+For~(i) ($v = p$): if $x = p + i - 1$ inside the block, then $\sigma(x) = p + A(i) - 1$ is also inside the block, so
+\[
+  \sigma'(\Gamma(x)) = p + B(\psi(i)) - 1 = p + \psi(A(i)) - 1 = \Gamma(\sigma(x)).
+\]
+If $x$ is outside the block, then $\sigma(x)$ is also outside the block, so both sides equal $\sigma(x)$.
+
+For~(ii) ($v = p + 1$): if $x = p + i - 1$ inside the block, then $\sigma(x) = p + A(i)$ and $\sigma'(\Gamma(x)) = p + B(\psi(i))$.
+\begin{itemize}\compactlist
+  \item If $A(i) = m$, then $B(\psi(i)) = m$ and $\sigma(x) = p + m \notin [p, p+m-1]$, so $\Gamma(\sigma(x)) = p + m = \sigma'(\Gamma(x))$.
+  \item If $A(i) < m$, then $B(\psi(i)) < m$ and $\sigma(x) = p + (A(i) + 1) - 1 \in [p, p+m-1]$, so $\Gamma(\sigma(x)) = p + \psi(A(i) + 1) - 1 = p + B(\psi(i)) = \sigma'(\Gamma(x))$.
+\end{itemize}
+If $x \notin [p, p+m-1]$, then $\sigma'(\Gamma(x)) = \sigma'(x) = \sigma(x) \notin [p+1, p+m]$. The only value of $\sigma(x)$ that can lie inside $[p, p+m-1]$ is $\sigma(x) = p$, in which case $\Gamma(p) = p + \psi(1) - 1 = p = \sigma(x)$; otherwise $\sigma(x) \notin [p, p+m-1]$ and $\Gamma(\sigma(x)) = \sigma(x)$.
+
+For~(iii) ($v = p - 1$): the check is symmetric to~(ii), with the exit at $A(i) = 1$ ($\sigma(x) = p - 1$) and the unique external entry into $[p, p+m-1]$ at $\sigma(x) = p + m - 1$ fixed via $\psi(m) = m$.
+\end{proof}
+
+\section{\texorpdfstring{Shift-$\pm 1$ Equivalence on $\Av(231, 4312)$ and $\Av(312, 3421)$}{Shift Equivalence}}
+
+The engine behind our proof for off-diagonal blocks ($v = p \pm 1$) is the exact structure of inversion graphs in $\Av(231, 4312)$.
+
+\begin{lemma}[Structure of $\Av(231, 4312)$]
+\label{lem:av231-struct}
+Let $A \in \Av(231, 4312)$ have length $m \ge 1$. Call $p \in [m]$ an \emph{apex} of~$A$ if $A(x) < p$ for all $x < p$. Let $1 = p_1 < p_2 < \cdots < p_r \le m$ be all apices of~$A$, with $p_{r+1} := m + 1$. Then:
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\alph{enumi})}
+  \item The connected components of $G_A$ are precisely the contiguous intervals $I_t = [p_t, A(p_t)]$ for $1 \le t \le r$, and $A(p_t) = p_{t+1} - 1$ for every $t \in [r]$. In particular, $A$ maps each $I_t$ bijectively onto~$I_t$.
+  \item Within each component $I_t$, the apex $p_t$ is adjacent in~$G_A$ to every vertex of the interior $I_t^\circ := (p_t, A(p_t)]$.
+  \item The restriction of~$A$ to the interior $I_t^\circ$ maps $(p_t, A(p_t)]$ bijectively onto $[p_t, A(p_t) - 1]$ and avoids both $231$ and $312$; hence $A|_{I_t^\circ}$ is a \emph{layered} permutation (a direct sum of decreasing blocks).
+  \item Consequently, the subgraph of $G_A$ induced on $I_t^\circ$ is a disjoint union of cliques $C_1 \sqcup \cdots \sqcup C_s$, where each clique $C = [a, b] \subseteq I_t^\circ$ is a contiguous interval mapped decreasingly onto $[a-1, b-1]$ by~$A$. Thus, the shifted map $x \mapsto A(x) + 1$ maps each interior clique $C = [a, b]$ onto itself via exact order reversal: $A(a + j) + 1 = b - j$ for $0 \le j \le b - a$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a)--(b) Because $A$ maps $[1, p_t)$ bijectively onto $[1, p_t)$, no inversion crosses the cut between $[1, p_t)$ and $[p_t, m]$. Let $q = A(p_t) \ge p_t$. The $q - p_t$ values in $[p_t, q-1]$ must all appear at positions strictly greater than~$p_t$. If some $x \in (p_t, q]$ satisfied $A(x) > q$, then by the pigeonhole principle at least one value in $[p_t, q-1]$ would have to appear at some position $z > q \ge x$, yielding $p_t < x < z$ with $A(z) < A(p_t) < A(x)$, a $231$ pattern. Hence $A$ maps $(p_t, q]$ into $[p_t, q-1]$, and by cardinality bijectively onto $[p_t, q-1]$. Thus $p_t$ is inverted with every $x \in (p_t, q]$ (so $I_t = [p_t, q]$ is connected in~$G_A$), and $A$ maps $[1, q]$ bijectively onto $[1, q]$, so $q + 1$ is the next apex (if $q < m$) and no inversion leaves~$I_t$.
+
+(c) Since $A$ avoids $231$, so does $A|_{I_t^\circ}$. If $p_t < x < y < z \le A(p_t)$ formed a $312$ pattern ($A(y) < A(z) < A(x)$), then together with $p_t$ (which has $A(p_t) > A(x)$) the quadruple $(p_t, x, y, z)$ would form a $4312$ pattern in~$A$, contradiction. Thus $A|_{I_t^\circ} \in \Av(231, 312)$ is layered: a direct sum of decreasing intervals $[a, b]$ mapped onto $[a-1, b-1]$ (shifted down by~$1$ relative to positions, because $I_t^\circ = [p_t + 1, A(p_t)]$ maps onto $[p_t, A(p_t) - 1]$).
+
+(d) Immediate from~(c): a decreasing bijection from $[a, b]$ to $[a-1, b-1]$ satisfies $A(a + j) = (b - 1) - j$, so $A(a + j) + 1 = b - j$.
+\end{proof}
+
+\begin{theorem}[Shift-$\pm 1$ Equivalence]
+\label{thm:av231-shift}
+Let $m \ge 0$.
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\alph{enumi})}
+  \item If $A, B \in \Av(231, 4312)$ have $G_A \cong G_B$, then $A$ and $B$ are shift-$+1$ equivalent.
+  \item If $A, B \in \Av(312, 3421)$ have $G_A \cong G_B$, then $A$ and $B$ are shift-$-1$ equivalent.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(b), apply~(a) to $A^{rc}, B^{rc} \in \Av(231, 4312)$. Reverse-complement preserves the inversion graph up to isomorphism, and it exchanges the two shifted equivalences.
+
+For~(a), the assertion is immediate for $m=0$. Assume $m\ge 1$ and let $\varphi : G_A \xrightarrow{\sim} G_B$ be a graph isomorphism. For each connected component $I_t^A$ of~$G_A$ with apex $p$, $\varphi$ maps $I_t^A$ onto some connected component $I_s^B$ of~$G_B$ with apex~$q$. By Lemma~\ref{lem:av231-struct}(b), $p$ is universal in $I_t^A$, so $a := \varphi(p)$ is universal in $I_s^B$. If $a \ne q$, then $a \in (I_s^B)^\circ$ is adjacent to every other vertex of $(I_s^B)^\circ$; since $(I_s^B)^\circ$ induces a disjoint union of cliques by Lemma~\ref{lem:av231-struct}(d), the entire component $I_s^B$ is a clique. In that case, swapping $q$ and~$a$ inside $I_s^B$ is an automorphism of~$G_B$. Performing this swap on every component where $\varphi(p) \ne q$ produces a graph isomorphism $\varphi_1 : G_A \xrightarrow{\sim} G_B$ that maps the set of apices of~$A$ bijectively onto the set of apices of~$B$.
+
+In particular, $A$ and $B$ have the same number $r$ of apices, say $1 = p_1^A < \cdots < p_r^A$ and $1 = p_1^B < \cdots < p_r^B$. Moreover, for each non-apex $x$ of~$A$, $\varphi_1$ maps the interior clique $C_A(x)$ of~$x$ bijectively onto the interior clique $C_B(\varphi_1(x))$ of $\varphi_1(x)$ (as these are simply the connected components of the graph induced on non-apices), preserving clique sizes.
+
+Define $\psi \in S_m$ as follows:
+\begin{itemize}\compactlist
+  \item For each $t \in [r]$, set $\psi(p_t^A) = p_t^B$ (matching apices in increasing order, ignoring the component permutation of~$\varphi_1$).
+  \item For each non-apex $x$ of~$A$ of rank $j \in \{0, \ldots, |C_A(x)|-1\}$ in its interior clique $C_A(x)$, let $\psi(x)$ be the element of the same rank~$j$ in $C_B(\varphi_1(x))$.
+\end{itemize}
+Clearly $\psi$ is a bijection with $\psi(1) = \psi(p_1^A) = p_1^B = 1$. We verify the shift-$+1$ conditions:
+\begin{itemize}\compactlist
+  \item \emph{Exit condition ($A(x) = m \iff B(\psi(x)) = m$):} By Lemma~\ref{lem:av231-struct}(a) and~(c), the unique element with $A(x) = m$ is the last apex $p_r^A$, and the unique element with $B(y) = m$ is $p_r^B = \psi(p_r^A)$.
+  \item \emph{Apices $x = p_t^A$ with $t < r$:} By Lemma~\ref{lem:av231-struct}(a), $A(p_t^A) + 1 = p_{t+1}^A$, so
+    \[
+      \psi(A(p_t^A) + 1) = \psi(p_{t+1}^A) = p_{t+1}^B = B(p_t^B) + 1 = B(\psi(p_t^A)) + 1.
+    \]
+  \item \emph{Non-apices $x \in C_A(x)$ of rank~$j$ in a clique of size~$c$:} By Lemma~\ref{lem:av231-struct}(d), $A(x) + 1$ lies in the same interior clique $C_A(x)$ at rank $c - 1 - j$. Therefore $\psi(A(x) + 1)$ is the element of rank $c - 1 - j$ in $C_B(\varphi_1(x))$. Meanwhile, $\psi(x)$ has rank~$j$ in $C_B(\varphi_1(x))$ (also of size~$c$), so $B(\psi(x)) + 1$ likewise has rank $c - 1 - j$ in $C_B(\varphi_1(x))$. Hence $\psi(A(x) + 1) = B(\psi(x)) + 1$.
+\end{itemize}
+Thus $A$ and $B$ are shift-$+1$ equivalent.
+\end{proof}
+
+\section{Disconnected and Co-Disconnected Inversion Graphs}
+
+We now begin the proof of Theorem~\ref{thm:main} by strong induction on~$n$. For $n \le 1$, $\sigma = \tau$ trivially. Assume $n \ge 2$ and that Theorem~\ref{thm:main} holds for all lengths $m < n$. Let $\sigma, \tau \in \Av(3421, 4312)$ satisfy $G_\sigma \cong G_\tau$ via $\varphi \in S_n$.
+
+\paragraph{Case 1: $G_\sigma$ is disconnected.}
+Every connected component of~$G_\sigma$ is an interval block of the form $[p, p+m-1] \to [p, p+m-1]$ (a direct-sum summand of~$\sigma$, with shift~$0$). Indeed, if $x < z < y$ with $x, y$ in the same connected component~$C$ and $z \notin C$, then $z$ has no edges to~$C$, forcing $\sigma(x) < \sigma(z) < \sigma(y)$ for all $x < z < y$ in~$C$; hence no inversion can join vertices of~$C$ on opposite sides of~$z$, contradicting connectivity of~$C$. Thus every component of~$G_\sigma$ is a contiguous position interval $[p, p+m-1]$, and having no inversions crossing its boundaries forces $\sigma([p, p+m-1]) = [p, p+m-1]$.
+
+Write $\sigma = \alpha_1 \oplus \cdots \oplus \alpha_r$ and $\tau = \beta_1 \oplus \cdots \oplus \beta_r$ with $r \ge 2$ connected components. The isomorphism~$\varphi$ induces a bijection $\rho \in S_r$ with $G_{\alpha_t} \cong G_{\beta_{\rho(t)}}$ (and hence $|\alpha_t| = |\beta_{\rho(t)}| < n$) for each $t \in [r]$. By the induction hypothesis, $\alpha_t \sim \beta_{\rho(t)}$ for every~$t$. Conjugating each summand~$\alpha_t$ to $\beta_{\rho(t)}$ and permuting the disjoint summand blocks according to~$\rho$ yields a global conjugator $\Gamma \in S_n$ with $\Gamma \sigma \Gamma^{-1} = \tau$.
+
+\paragraph{Case 2: $\overline{G_\sigma}$ is disconnected.}
+Let $\sigma^c = \rev_n \circ \sigma$. Complementing values exchanges inversions and non-inversions without relabeling positions, so $\overline{G_\sigma} = G_{\sigma^c}$. Applying the interval characterization from Case~1 to $\sigma^c$ shows that the connected components of~$\overline{G_\sigma}$ (the \emph{co-components} of~$G_\sigma$) are anti-diagonal interval blocks $[p,p+m-1] \to [n-p-m+2,n-p+1]$, forming the skew-sum decomposition $\sigma = \sigma_1 \ominus \cdots \ominus \sigma_r$ with $r \ge 2$. Moreover, any co-component of size $m \ge 2$ is connected in $\overline{G_\sigma}$, hence contains at least one non-inversion (an occurrence of~$12$). The graph isomorphism~$\varphi$ is also an isomorphism $\overline{G_\sigma} \xrightarrow{\sim} \overline{G_\tau}$, preserving the multiset of co-component sizes. We split according to the number of co-components of size at least~$2$:
+
+\begin{itemize}\compactlist
+  \item \emph{Subcase 2A (zero co-components of size $\ge 2$).} Then $G_\sigma \cong G_\tau \cong K_n$, forcing $\sigma = \tau = n(n-1)\cdots 1$.
+
+  \item \emph{Subcase 2B (at least two co-components of size $\ge 2$).} Let $C_1, C_2$ be two co-components of~$\sigma$ of sizes $m_1, m_2 \ge 2$, with $C_1$ to the left of~$C_2$. Each contains a $12$-pattern. No element of~$\sigma$ can lie to the left of~$C_1$ (else it, an element of~$C_1$, and a $12$ in~$C_2$ form~$4312$), between $C_1$ and~$C_2$ (else an element of~$C_1$, the middle element, and a $12$ in~$C_2$ form~$4312$), or to the right of~$C_2$ (else a $12$ in~$C_1$, an element of~$C_2$, and the rightmost element form~$3421$). Similarly, neither $C_1$ nor~$C_2$ can contain a $21$-pattern (else $21$ in $C_1$ with $12$ in~$C_2$ gives~$4312$, and $12$ in $C_1$ with $21$ in~$C_2$ gives~$3421$). Hence $\sigma = \id_{m_1} \ominus \id_{m_2}$ with $m_1 + m_2 = n$. The same argument applies to~$\tau$, so $\tau \in \{\id_{m_1} \ominus \id_{m_2}, \id_{m_2} \ominus \id_{m_1}\} = \{\sigma, \sigma^{-1}\}$, giving $\sigma \sim \tau$.
+
+  \item \emph{Subcase 2C (exactly one co-component of size $\ge 2$).} Let $C_0$ be the unique co-component of~$\sigma$ of size $m \ge 2$ ($m < n$). All other co-components are singletons forming a decreasing sequence to the left and right of~$C_0$. Because $C_0$ contains a~$12$, at most one singleton can precede~$C_0$ (else $21$ before~$C_0$ plus $12$ in~$C_0$ gives~$4312$), and at most one singleton can follow~$C_0$ (else $12$ in~$C_0$ plus $21$ after~$C_0$ gives~$3421$). Thus $1 \le n - m \le 2$, and the same holds for~$\tau$.
+    \begin{itemize}\compactlist
+      \item If $n = m + 2$, then $\sigma = 1 \ominus A \ominus 1$ and $\tau = 1 \ominus B \ominus 1$ where $A, B \in \Av(3421, 4312)$ occupy the shift-$0$ block $(2, 2, m)$ and satisfy $G_A \cong G_B$. By the induction hypothesis, $A \sim B$, and Lemma~\ref{lem:gluing}(i) gives $\sigma \sim \tau$.
+      \item If $n = m + 1$, then each of $\sigma, \tau$ has the form $A \ominus 1$ or $1 \ominus A$. Applying the conjugacy- and class-preserving reverse-complement symmetry $\pi \mapsto \pi^{rc}$ if necessary normalizes both to $\sigma' = A' \ominus 1$ and $\tau' = B' \ominus 1$, with $\sigma \sim \sigma'$, $\tau \sim \tau'$, and $G_{A'} \cong G_{B'}$. Since $\sigma', \tau'$ avoid~$3421$ and end in value~$1$, both $A'$ and~$B'$ avoid~$231$, so $A', B' \in \Av(231, 4312)$. By Theorem~\ref{thm:av231-shift}(a), $A'$ and~$B'$ are shift-$+1$ equivalent, and Lemma~\ref{lem:gluing}(ii) on the block $(1, 2, m)$ yields $\sigma' \sim \tau'$, hence $\sigma \sim \tau$.
+    \end{itemize}
+\end{itemize}
+
+\section{Prime Quotients, Gallai's Theorem, and the Miracle Lemma}
+
+It remains to treat \textbf{Case~3}, where both $G_\sigma$ and $\overline{G_\sigma}$ are connected (and hence so are $G_\tau$ and $\overline{G_\tau}$).
+
+\subsection{Maximal Proper Modules and Prime Quotients}
+
+Recall that a subset $M \subseteq V(G)$ of a graph~$G$ is a \emph{module} if every vertex $w \notin M$ is either adjacent to all of~$M$ or non-adjacent to all of~$M$; it is \emph{proper} if $\emptyset \ne M \subsetneq V(G)$, and \emph{maximal proper} if it is inclusion-maximal among proper modules. A graph~$G$ is \emph{prime} if every proper module has size~$1$. When both $G$ and $\overline{G}$ are connected ($|V(G)| \ge 2$), the relation $x \equiv y$ defined by ``there exists a proper module containing both $x$ and~$y$'' is an equivalence relation whose equivalence classes are precisely the maximal proper modules of~$G$ (the root of the modular decomposition tree~\cite{Gallai67}).
+
+\begin{lemma}[Interval Lemma for Maximal Proper Modules]
+\label{lem:interval}
+Let $\pi \in S_n$ ($n \ge 2$) have both $G_\pi$ and $\overline{G_\pi}$ connected. Then every maximal proper module $M$ of~$G_\pi$ is an interval block of~$\pi$.
+\end{lemma}
+
+\begin{proof}
+We first show that $M$ is a contiguous interval of positions. Suppose for contradiction that $a < y < b$ with $a, b \in M$ and $y \notin M$. Since $M$ is a module, $y$ is either non-adjacent to all of~$M$ or adjacent to all of~$M$.
+\begin{itemize}\compactlist
+  \item If $y$ is non-adjacent to all of~$M$, then $\pi(a) < \pi(y) < \pi(b)$. Let $M' = M \cup \{z \in [n] : \exists u, v \in M,\; u < z < v \text{ and } \pi(u) < \pi(z) < \pi(v)\}$. Then $y \in M'$, so $M \subsetneq M'$. Any vertex $w \notin M'$ lies outside~$M$, so $w$ has uniform adjacency to~$M$; for any $z \in M' \setminus M$ trapped between $u, v \in M$ in both position and value, if $w$ is adjacent to both endpoints, it lies northwest or southeast of both, hence is adjacent to~$z$. If $w$ is non-adjacent to both endpoints, it lies southwest of both, northeast of both, or between them in both coordinates. The last option puts $w$ in $M'$, so it is excluded, and in the other two options $w$ is non-adjacent to~$z$. Thus $M'$ is a module. Since $G_\pi$ is connected and $M$ is a proper module, some vertex $w_0 \notin M$ is adjacent to all of~$M$; such $w_0$ cannot satisfy $u < w_0 < v$ and $\pi(u) < \pi(w_0) < \pi(v)$ (as it would then be non-adjacent to $u, v \in M$), so $w_0 \notin M'$. Hence $M'$ is a proper module strictly containing~$M$, contradicting maximality of~$M$.
+  \item If $y$ is adjacent to all of~$M$, apply the exact same argument with $M' = M \cup \{z : \exists u, v \in M,\; u < z < v \text{ and } \pi(v) < \pi(z) < \pi(u)\}$ and a vertex $w_0 \notin M$ non-adjacent to~$M$ (which exists because $\overline{G_\pi}$ is connected).
+\end{itemize}
+Therefore $M$ is a contiguous position interval. Applying the same proof to $\pi^{-1}$ (whose inversion graph is isomorphic to~$G_\pi$ via $i \mapsto \pi(i)$) shows that $\pi(M)$ is a contiguous value interval. Hence $M$ is an interval block of~$\pi$.
+\end{proof}
+
+By Lemma~\ref{lem:interval}, the maximal proper modules of~$G_\sigma$ partition $[n]$ into $k \ge 2$ contiguous interval blocks $(p_1, v_1, m_1), \ldots, (p_k, v_k, m_k)$ ordered from left to right ($p_1 = 1$, $p_{i+1} = p_i + m_i$). Ordering their value intervals produces the \emph{quotient permutation} $\pi_\sigma \in S_k$, which satisfies $(i, j) \in E(G_{\pi_\sigma}) \iff (p_i, p_j) \in E(G_\sigma)$. Because any non-trivial proper module of $G_{\pi_\sigma}$ would pull back to a proper module of~$G_\sigma$ properly containing some maximal module, $G_{\pi_\sigma}$ is prime.
+
+The isomorphism $\varphi : G_\sigma \xrightarrow{\sim} G_\tau$ maps maximal proper modules of~$G_\sigma$ bijectively onto maximal proper modules of~$G_\tau$, inducing a graph isomorphism $\bar\varphi : G_{\pi_\sigma} \xrightarrow{\sim} G_{\pi_\tau}$ between the prime quotient permutations.
+
+\begin{theorem}[Gallai~\cite{Gallai67}; see also Brignall--Mandrick--Vatter~\cite{BMV26}]
+\label{thm:gallai}
+If $\pi, \rho \in S_k$ have isomorphic prime inversion graphs via $\bar\varphi : G_\pi \xrightarrow{\sim} G_\rho$, then $\bar\varphi \in \{\id_k, \rev_k, \pi, \rev_k \circ \pi\}$ (and correspondingly $\rho \in \{\pi, \pi^{rc}, \pi^{-1}, (\pi^{rc})^{-1}\}$).
+\end{theorem}
+
+\begin{remark}
+In our Lean~4 formalization, Theorem~\ref{thm:gallai} is proved completely from first principles following the self-contained chains argument of Brignall, Mandrick, and Vatter~\cite{BMV26}: any prime comparability graph has a unique transitive orientation up to reversal, and applying this to both $G_\pi$ and $\overline{G_\pi}$ determines the pair of linear orders $(<_{\text{pos}}, <_{\text{val}})$ up to the four symmetries $\{\id, \rev, \pi, \rev \circ \pi\}$.
+\end{remark}
+
+\subsection{Symmetry Alignment and the Miracle Lemma}
+
+By Theorem~\ref{thm:gallai}, replacing $\tau$ with the appropriate symmetry $\tau' \in \{\tau, \tau^{rc}, \tau^{-1}, (\tau^{rc})^{-1}\}$ (each conjugate to~$\tau$ and still in $\Av(3421, 4312)$) and composing $\varphi$ accordingly yields a graph isomorphism $\varphi' : G_\sigma \xrightarrow{\sim} G_{\tau'}$ whose induced quotient isomorphism is the identity $\bar\varphi' = \id_k$.
+
+Since $\bar\varphi' = \id_k$:
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\roman{enumi})}
+  \item For every $i \in [k]$, $\varphi'$ maps the $i$-th maximal block of~$\sigma$ bijectively onto the $i$-th maximal block of~$\tau'$, so both have the exact same size~$m_i$ and isomorphic block restrictions $G_{A_i} \cong G_{B_i}$.
+  \item By induction on~$i$, both have identical starting positions $p_1 = 1$, $p_{i+1} = p_i + m_i$.
+  \item Since $\bar\varphi' = \id_k$, we have $G_{\pi_\sigma} = G_{\pi_{\tau'}}$ as labeled graphs, which uniquely determines the permutation: $\pi_\sigma = \pi_{\tau'}$. Applying the same size-accumulation induction to $\sigma^{-1}$ and $(\tau')^{-1}$ yields identical value starts $v_i$ for all $i \in [k]$.
+\end{enumerate}
+
+Thus $\sigma$ and $\tau'$ share the exact same $k$ interval blocks $(p_i, v_i, m_i)$ ($1 \le i \le k$) with $0 < m_i < n$, and their restrictions $A_i = \sigma|_{[p_i, v_i, m_i]}$ and $B_i = \tau'|_{[p_i, v_i, m_i]}$ satisfy $G_{A_i} \cong G_{B_i}$ for every $i \in [k]$.
+
+\begin{lemma}[The Miracle Lemma]
+\label{lem:miracle}
+For every block $i \in [k]$ of~$\sigma$, either $A_i = B_i$, or else:
+\begin{enumerate}\compactlist
+\renewcommand{\labelenumi}{(\alph{enumi})}
+  \item $v_i = p_i$ (shift~$0$), in which case $A_i \sim B_i$ by the induction hypothesis;
+  \item $v_i = p_i + 1$ (shift~$+1$) and $A_i, B_i \in \Av(231, 4312)$, so $A_i, B_i$ are shift-$+1$ equivalent by Theorem~\ref{thm:av231-shift}(a);
+  \item $v_i = p_i - 1$ (shift~$-1$) and $A_i, B_i \in \Av(312, 3421)$, so $A_i, B_i$ are shift-$-1$ equivalent by Theorem~\ref{thm:av231-shift}(b).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Fix a block $i \in [k]$ and abbreviate $(p, v, m) = (p_i, v_i, m_i)$, $A = A_i$, $B = B_i$. If $A$ is monotone (strictly increasing or strictly decreasing), then $G_A \in \{\overline{K}_m, K_m\}$, so $G_B \cong G_A$ forces $B = A$.
+
+Assume now that $A$ is \emph{not} monotone. Then $A$ contains both a non-inversion ($12$) and an inversion ($21$). Partition the external points of~$\sigma$ relative to the block $[p, p+m-1] \times [v, v+m-1]$ into four quadrants:
+\begin{align*}
+  \SW &= \{x < p : \sigma(x) < v\}, &
+  \NW &= \{x < p : \sigma(x) \ge v + m\}, \\
+  \SE &= \{x \ge p + m : \sigma(x) < v\}, &
+  \NE &= \{x \ge p + m : \sigma(x) \ge v + m\}.
+\end{align*}
+Counting positions $< p$ gives $p - 1 = |\SW| + |\NW|$, while counting values $< v$ gives $v - 1 = |\SW| + |\SE|$. Subtracting yields the exact \emph{shift identity}:
+\begin{equation}
+\label{eq:shift}
+  v - p = |\SE| - |\NW|.
+\end{equation}
+We now bound $|\NW|$ and $|\SE|$ using pattern avoidance in $\Av(3421, 4312)$:
+\begin{itemize}\compactlist
+  \item \textbf{$|\NW| \le 1$:} Suppose $x < y$ both lie in $\NW$. If $\sigma(x) < \sigma(y)$, then $(x, y)$ together with a $21$-pattern inside the block forms $3421$ in~$\sigma$. If $\sigma(x) > \sigma(y)$, then $(x, y)$ together with a $12$-pattern inside the block forms $4312$ in~$\sigma$, a contradiction.
+  \item \textbf{$|\SE| \le 1$:} Symmetrically, if $x < y$ both lie in $\SE$, then $\sigma(x) < \sigma(y)$ with a $21$-pattern inside the block forms $4312$, while $\sigma(x) > \sigma(y)$ with a $12$-pattern inside the block forms $3421$, a contradiction.
+\end{itemize}
+(Note also that because $G_\sigma$ is connected and the block is proper, at least one external vertex is adjacent to the block, so $|\NW| + |\SE| \ge 1$.)
+
+By~\eqref{eq:shift}, since $|\NW|, |\SE| \in \{0, 1\}$, we immediately obtain $v - p \in \{0, +1, -1\}$:
+\begin{itemize}\compactlist
+  \item If $v = p$: since $m < n$ and $A, B \in \Av(3421, 4312)$ with $G_A \cong G_B$, the induction hypothesis gives $A \sim B$.
+  \item If $v = p + 1$: by~\eqref{eq:shift} applied to both $\sigma$ and $\tau'$, we have $|\SE(\sigma)| \ge 1$ and $|\SE(\tau')| \ge 1$. Pick any $w \in \SE(\sigma)$; since $w \ge p + m$ and $\sigma(w) < v$, any $231$-pattern inside~$A$ would combine with~$w$ to form a $3421$-pattern in~$\sigma$. Hence $A \in \Av(231, 4312)$, and identically $B \in \Av(231, 4312)$. Theorem~\ref{thm:av231-shift}(a) yields shift-$+1$ equivalence.
+  \item If $v = p - 1$: by~\eqref{eq:shift}, $|\NW(\sigma)| \ge 1$ and $|\NW(\tau')| \ge 1$. Pick any $w \in \NW(\sigma)$; since $w < p$ and $\sigma(w) \ge v + m$, any $312$-pattern inside~$A$ would combine with~$w$ to form a $4312$-pattern in~$\sigma$. Hence $A, B \in \Av(312, 3421)$, and Theorem~\ref{thm:av231-shift}(b) yields shift-$-1$ equivalence. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Completing the Proof of Theorem~\ref{thm:main}}
+
+Define a sequence of hybrid permutations $\rho_0, \rho_1, \ldots, \rho_k \in S_n$ by setting $\rho_0 = \sigma$ and inductively replacing block~$t$ ($1 \le t \le k$):
+\[
+  \rho_t := \rho_{t-1}\bigl[B_t / (p_t, v_t, m_t)\bigr].
+\]
+Because the $k$ position intervals $[p_t, p_t + m_t - 1]$ partition $[n]$ and the $k$ value intervals $[v_t, v_t + m_t - 1]$ partition $[n]$, each $\rho_{t-1}$ agrees with $\tau'$ on blocks $1, \ldots, t-1$ and with $\sigma$ on blocks $t, \ldots, k$; in particular, $(p_t, v_t, m_t)$ is an interval block of $\rho_{t-1}$ with restriction~$A_t$, and $\rho_k = \tau'$.
+
+At each step $t \in [k]$: if $A_t = B_t$, then $\rho_t = \rho_{t-1}$; otherwise Lemma~\ref{lem:miracle} and Lemma~\ref{lem:gluing} (applied to $\rho_{t-1}$ at shift $0$, $+1$, or~$-1$) give $\rho_{t-1} \sim \rho_t$. By transitivity of conjugacy,
+\[
+  \sigma = \rho_0 \sim \rho_1 \sim \cdots \sim \rho_k = \tau' \sim \tau,
+\]
+completing the induction and the proof of Theorem~\ref{thm:main}. \hfill $\square$
+
+\section{Formal Verification in Lean~4}
+
+To ensure complete rigor across all case analyses---especially Gallai's theorem via chains, the shift-$\pm 1$ bijection on $\Av(231, 4312)$, and the modular decomposition block-alignment induction---we formalized the entire proof from first principles in Lean~4 (v4.36.0) with \textbf{zero external dependencies} (Lean~4 and its bundled standard library). Table~\ref{tab:lean} summarizes the six proof modules and the library entry point.
+
+\begin{table}[htbp]
+\centering
+\caption{Structure of the zero-dependency Lean~4 formalization (\texttt{MandrickTennerVatter}).}
+\label{tab:lean}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.48\linewidth}@{}}
+\toprule
+Module & Lines & Principal Formalized Results \\
+\midrule
+\texttt{PermBasics.lean} & 904 & Permutations, conjugacy, $\sigma \sim \sigma^{-1}$, cycle type, $\Av(3421,4312)$, $G_\sigma$ \\
+\texttt{GallaiPrime.lean} & 1,010 & Modular decomposition root, chains proof of Gallai's theorem~\cite{Gallai67,BMV26} \\
+\texttt{Av231Shift.lean} & 1,888 & Exact structure of $\Av(231, 4312)$, Theorem~\ref{thm:av231-shift}, layered conjugacy \\
+\texttt{BlockStructure.lean} & 1,655 & Interval blocks, Lemma~\ref{lem:gluing} (shifts $0, \pm 1$), Cases~1 and~2 \\
+\texttt{PrimeDecomposition.lean} & 1,732 & Lemma~\ref{lem:interval}, quotient alignment, Lemma~\ref{lem:miracle}, Case~3 chaining \\
+\texttt{MainTheorem.lean} & 273 & Theorem~\ref{thm:main}, Corollary~\ref{cor:conj} (Conj.~8.3 \& 8.5), Corollary~\ref{cor:maximality} \\
+\texttt{MandrickTennerVatter.lean} & 6 & Root library import \\
+\midrule
+\textbf{Total} & \textbf{7,468} & Standard axioms only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The full library compiles cleanly with \texttt{lake build} (exit code~0, zero warnings, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}). Mechanical verification with \texttt{\#print axioms} confirms that the exported theorems
+\begin{itemize}\compactlist
+  \item \texttt{MTV.Perm.av3421\_4312\_graphIso\_conjugate} (Theorem~\ref{thm:main}),
+  \item \texttt{MTV.Perm.mandrick\_tenner\_vatter\_conjecture\_8\_5} (Conjecture~8.5),
+  \item \texttt{MTV.Perm.mandrick\_tenner\_vatter\_conjecture\_8\_3} (Conjecture~8.3), and
+  \item \texttt{MTV.Perm.av3421\_4312\_inclusion\_maximal} (Corollary~\ref{cor:maximality})
+\end{itemize}
+depend on the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. The finite witnesses in \texttt{av3421\_4312\_maximal} require only \texttt{propext} and \texttt{Quot.sound}.
+
+\begin{thebibliography}{9}
+
+\bibitem{BMV26}
+R.~Brignall, S.~Mandrick, and V.~Vatter,
+\emph{Chains and unique transitive orientations of prime graphs},
+preprint, \texttt{arXiv:2609.08057} (2026).
+
+\bibitem{Gallai67}
+T.~Gallai,
+\emph{Transitiv orientierbare Graphen},
+Acta Math.\ Acad.\ Sci.\ Hungar.\ \textbf{18} (1967), 25--66.
+
+\bibitem{MTV26}
+S.~Mandrick, B.~E.~Tenner, and V.~Vatter,
+\emph{Reflections in graphs},
+preprint, \texttt{arXiv:2611.33575} (2026).
+
+\bibitem{PT15}
+T.~K.~Petersen and B.~E.~Tenner,
+\emph{The depth of a permutation},
+J.~Comb.\ \textbf{6} (2015), 145--178.
+
+\bibitem{TV26}
+B.~E.~Tenner and V.~Vatter,
+\emph{Cyclomatic numbers and permutations},
+preprint, \href{https://arxiv.org/abs/2607.06198}{arXiv:2607.06198} (2026).
+
+\bibitem{Vatter15}
+V.~Vatter,
+\emph{Permutation classes},
+in \emph{Handbook of Enumerative Combinatorics},
+CRC Press, Boca Raton, FL, 2015, pp.~753--833.
+
+\end{thebibliography}
+
+\end{document}
